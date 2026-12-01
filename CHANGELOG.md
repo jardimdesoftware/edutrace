@@ -4,6 +4,16 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.64.2] - 2026-12-01
+
+- chore: bump the next group across 1 directory with 2 updates (#954)
+- chore: bump @govbr-ds/webcomponents from 2.4.0 to 2.7.0 in /front in the govbr-ds group across 1 directory (#955)
+- chore: bump the nestjs group across 1 directory with 6 updates (#956)
+- chore: bump the eslint group across 1 directory with 3 updates (#958)
+- chore: bump prettier from 3.9.10 to 3.10.1 in /back (#959)
+- ci: bump the github-actions group across 1 directory with 10 updates (#961)
+- chore: bump nodemailer from 10.2.1 to 10.6.1 in /back (#970)
+
 ## [1.64.1] - 2026-12-01
 
 - chore: bump lucide-react from 1.62.0 to 1.78.0 in /front (#969)
