@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.64.1] - 2026-12-01
+
+- chore: bump lucide-react from 1.62.0 to 1.78.0 in /front (#969)
+
 ## [1.64.0] - 2026-11-26
 
 - feat: log de auditoria com registro de toda escrita, consulta pelo administrador e registro de download dos PDFs (#968)
