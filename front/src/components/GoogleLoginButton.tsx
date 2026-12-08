@@ -32,12 +32,14 @@ declare global {
 type Props = {
   onCredential: (credential: string) => void | Promise<void>;
   onError: (error: unknown) => void;
+  onUnavailable?: () => void;
   text?: "signin_with" | "continue_with";
 };
 
 export function GoogleLoginButton({
   onCredential,
   onError,
+  onUnavailable,
   text = "signin_with",
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,9 +55,13 @@ export function GoogleLoginButton({
     })
       .then((config: { enabled: boolean; clientId: string | null }) => {
         if (config.enabled && config.clientId) setClientId(config.clientId);
+        else onUnavailable?.();
       })
-      .catch(() => setClientId(null));
-  }, []);
+      .catch(() => {
+        setClientId(null);
+        onUnavailable?.();
+      });
+  }, [onUnavailable]);
 
   useEffect(() => {
     if (!containerRef.current) return;
