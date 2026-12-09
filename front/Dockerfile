@@ -21,7 +21,10 @@ RUN npm run build
 # Stage 2: Production image
 FROM node:24-alpine3.22 AS runner
 
-RUN apk upgrade --no-cache && npm install -g npm@12.2.2 && npm config set allow-remote true
+# O servidor roda só com node (server.js do standalone). O npm global não é
+# usado em runtime e traz o tar vulnerável embutido, então sai da imagem.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
 ENV NODE_ENV=production
