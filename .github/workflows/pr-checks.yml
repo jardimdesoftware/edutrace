@@ -863,6 +863,18 @@ jobs:
 
           echo "OK: a imagem do backend não contém arquivos .env."
 
+      # O container roda só com node. O npm global traz dependências próprias,
+      # como o tar, que o Trivy da esteira reprova sem que a aplicação as use.
+      - name: Verificar que a imagem do backend não contém o npm
+        run: |
+          if docker run --rm --entrypoint sh edutrace-back:pr-check -c 'command -v npm || command -v npx || test -e /usr/local/lib/node_modules/npm'; then
+            echo "ERRO: a imagem do backend contém o npm."
+            echo "   Remova o npm no estágio runner do back/Dockerfile."
+            exit 1
+          fi
+
+          echo "OK: a imagem do backend não contém o npm."
+
       # A imagem roda sem root e os arquivos dela continuam do root, então o
       # processo não consegue reescrever o próprio código. O CMD (migrations,
       # seed e start) precisa continuar funcionando assim, por isso o container
