@@ -1066,6 +1066,18 @@ jobs:
 
           echo "OK: a imagem do frontend não contém arquivos .env."
 
+      # O servidor roda só com node. O npm global traz dependências próprias,
+      # como o tar, que o Trivy da esteira reprova sem que a aplicação as use.
+      - name: Verificar que a imagem do frontend não contém o npm
+        run: |
+          if docker run --rm --entrypoint sh edutrace-front:pr-check -c 'command -v npm || command -v npx || test -e /usr/local/lib/node_modules/npm'; then
+            echo "ERRO: a imagem do frontend contém o npm."
+            echo "   Remova o npm no estágio runner do front/Dockerfile."
+            exit 1
+          fi
+
+          echo "OK: a imagem do frontend não contém o npm."
+
       # O servidor roda sem root. Só o runtime-config.js, que o entrypoint
       # reescreve a cada start, e o cache do otimizador do next/image pertencem
       # ao usuário do processo; o resto da imagem continua do root.
