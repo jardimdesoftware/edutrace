@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.65.1] - 2026-12-09
+
+- fix(docker): remover o npm da imagem do front, que traz o tar vulnerável (#988)
+
 ## [1.64.2] - 2026-12-01
 
 - chore: bump the next group across 1 directory with 2 updates (#954)
