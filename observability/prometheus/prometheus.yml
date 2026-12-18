@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # O próprio Prometheus.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Métricas da aplicação (latência e status por rota, consultas ao banco),
+  # recebidas do back por OTLP e expostas pelo coletor.
+  - job_name: edutrace-app
+    # Mantém o job e a instance que o próprio serviço informou (job
+    # edutrace-backend), em vez de trocá-los pelos do alvo de coleta.
+    honor_labels: true
+    static_configs:
+      - targets: ["otel-collector:8889"]
+
+  # Saúde do próprio coletor.
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8888"]

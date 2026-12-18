@@ -37,6 +37,11 @@ services:
      - SMTP_PASS=${SMTP_PASS}
      - MAIL_FROM=${MAIL_FROM}
      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+     # Telemetria (traces e métricas) desligada enquanto o endereço do coletor
+     # estiver vazio. Para ligar, suba docker-compose-observability.yml e defina
+     # OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 no .env.production.
+     - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+     - OTEL_RESOURCE_ATTRIBUTES=deployment.environment=production
     networks:
       - app-net
     depends_on:

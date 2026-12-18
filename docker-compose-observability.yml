@@ -1,15 +1,23 @@
 version: "3.8"
 
+# Métricas, logs e traces. Rode a partir da raiz do repositório (ou de uma
+# cópia da pasta observability/ ao lado deste arquivo): as configurações dos
+# serviços ficam em ./observability e são versionadas junto com o código.
 services:
-  # Prometheus - Monitoramento
+  # Prometheus - Métricas
   prometheus:
     image: prom/prometheus:v3.15.0
     container_name: prometheus
     read_only: true
     security_opt:
       - no-new-privileges:true
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
     volumes:
-      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus # Blocos da série temporal
     ports:
       - "127.0.0.1:9090:9090" # Prometheus UI, só no host
     networks:
@@ -40,7 +48,7 @@ services:
     security_opt:
       - no-new-privileges:true
     volumes:
-      - ../prometheus/promtail-config.yml:/etc/promtail/config.yml
+      - ./observability/promtail/promtail-config.yml:/etc/promtail/config.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - promtail_positions:/tmp # positions.yaml do Promtail
@@ -49,6 +57,61 @@ services:
       - loki
     networks:
       - observability-net
+    restart: unless-stopped
+
+  # Ajusta o dono do volume do Tempo, que roda como o usuário 10001, e sai.
+  tempo-init:
+    image: grafana/tempo:2.10.11
+    container_name: tempo-init
+    user: root
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    entrypoint:
+      - chown
+      - "10001:10001"
+      - /var/tempo
+    volumes:
+      - tempo_data:/var/tempo
+    restart: "no"
+
+  # Tempo - Traces. Sem porta publicada: o coletor grava e o Grafana lê pela
+  # rede observability-net.
+  tempo:
+    image: grafana/tempo:2.10.11
+    container_name: tempo
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    command: -config.file=/etc/tempo/tempo.yaml
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo_data:/var/tempo # WAL e blocos dos traces
+    depends_on:
+      tempo-init:
+        condition: service_completed_successfully
+    networks:
+      - observability-net
+    restart: unless-stopped
+
+  # Coletor OpenTelemetry - recebe traces e métricas do back por OTLP/HTTP e
+  # remove os atributos que identificam pessoas antes de entregá-los ao Tempo e
+  # ao Prometheus. Sem porta publicada. Fica também na rede da aplicação, onde o
+  # back o encontra como http://otel-collector:4318 (OTEL_EXPORTER_OTLP_ENDPOINT).
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    container_name: otel-collector
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    command: --config=/etc/otelcol/config.yaml
+    volumes:
+      - ./observability/otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      - tempo
+    networks:
+      - observability-net
+      - app-net
     restart: unless-stopped
 
   # Grafana - Dashboard
@@ -74,17 +137,24 @@ services:
       - "127.0.0.1:3000:3000" # Grafana UI, só no host (túnel SSH)
     volumes:
       - grafana_data:/var/lib/grafana
+      # Datasources (Prometheus, Loki, Tempo) e o dashboard da API, criados na
+      # subida: nada a configurar à mão na interface.
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana-dashboards:ro
     depends_on:
       - prometheus
       - loki
+      - tempo
     networks:
       - observability-net
       - management-net
     restart: unless-stopped
 
 volumes:
+  prometheus_data:
   loki_data:
   promtail_positions:
+  tempo_data:
   grafana_data:
 
 networks:
@@ -92,3 +162,8 @@ networks:
     external: true
   management-net:
     external: true
+  # Rede da aplicação. O compose de produção sobe com o projeto "app"
+  # (docker compose -p app), então a rede app-net se chama app_app-net.
+  app-net:
+    external: true
+    name: app_app-net
