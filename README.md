@@ -83,7 +83,7 @@ O front fica em `http://localhost:${PORT_MACHINE_FRONTEND}` (qualquer porta livr
 ## Qualidade
 
 - **Meta de cobertura: 90%.** O PR só passa se o backend (Jest, `coverageThreshold` em `back/package.json`) tiver pelo menos 90% de linhas, statements, funções e branches, e se o frontend (`npm test`, em `front/package.json`) tiver pelo menos 90% de linhas, funções e branches. Abaixo disso o `pr-checks` reprova.
-- **Valores medidos hoje** (09/12/2026): backend 96,6% de linhas e 91,4% de branches; frontend 99,5% de linhas e 98,8% de branches. Os badges acima são atualizados a cada release na branch `status`.
+- **Valores medidos em 18/12/2026**: backend 96,6% de linhas e 91,4% de branches; frontend 99,5% de linhas e 98,8% de branches. Os badges acima são atualizados a cada release na branch `status`.
 - **Escopo da medição do front.** O runner de testes do Node só mede os arquivos que os testes importam. A cobertura do front cobre `utils`, `services`, `lib` e a lógica do middleware, e não os componentes de tela, que não têm teste automatizado.
 - Para ler o resultado localmente: `cd back && npm test -- --coverage` mostra a tabela por arquivo e `coverage/lcov-report/index.html` traz o detalhe por linha; `cd front && npm test` imprime a tabela ao final.
 
