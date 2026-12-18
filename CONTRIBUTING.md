@@ -32,7 +32,10 @@ O guia de execução com Docker Compose e as variáveis de ambiente estão na
 ## O que o PR precisa passar
 
 O gate `pr-checks.yml` roda lint, testes, build e smoke test do seed. A cobertura
-de testes precisa ficar em 70% ou mais, no back (Jest) e no front (`node --test`).
+de testes precisa ficar em 90% ou mais, no back (Jest: linhas, statements,
+funções e branches) e no front (`node --test`: linhas, funções e branches). Abaixo
+disso o PR é reprovado. O código novo entra com teste no mesmo PR; veja
+[Qualidade no README](README.md#qualidade).
 
 ## Segurança
 
