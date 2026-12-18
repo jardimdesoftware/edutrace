@@ -9,6 +9,8 @@
 ![Stars](https://img.shields.io/github/stars/jardimdesoftware/edutrace)
 ![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jardimdesoftware/edutrace/status/coverage.json)
 ![Branch Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jardimdesoftware/edutrace/status/branches.json)
+![Front Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jardimdesoftware/edutrace/status/front-coverage.json)
+![Front Branch Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/jardimdesoftware/edutrace/status/front-branches.json)
 [![PR Checks](https://github.com/jardimdesoftware/edutrace/actions/workflows/pr-checks.yml/badge.svg)](https://github.com/jardimdesoftware/edutrace/actions/workflows/pr-checks.yml)
 [![Backend Pipeline](https://github.com/jardimdesoftware/edutrace/actions/workflows/backend-pipeline.yml/badge.svg)](https://github.com/jardimdesoftware/edutrace/actions/workflows/backend-pipeline.yml)
 [![Frontend Pipeline](https://github.com/jardimdesoftware/edutrace/actions/workflows/frontend-pipeline.yml/badge.svg)](https://github.com/jardimdesoftware/edutrace/actions/workflows/frontend-pipeline.yml)
@@ -77,6 +79,13 @@ O front fica em `http://localhost:${PORT_MACHINE_FRONTEND}` (qualquer porta livr
 - Os cabeçalhos de segurança do frontend (CSP, HSTS, COOP, CORP e outros) e as decisões aceitas do ZAP estão em `front/next.config.ts` (cabeçalhos), `front/src/proxy.ts` (CSP com nonce) e `.zap/rules.tsv` (decisões do ZAP). O que depende do nginx do host está em [`docs/security/reverse-proxy.md`](docs/security/reverse-proxy.md).
 - As imagens publicadas no GHCR são construídas com SBOM e proveniência mínima (`provenance: mode=min`).
 - O workflow `publish-docker.yml`, acionado manualmente, gera SBOMs CycloneDX do backend e do frontend como artefatos por 90 dias.
+
+## Qualidade
+
+- **Meta de cobertura: 90%.** O PR só passa se o backend (Jest, `coverageThreshold` em `back/package.json`) tiver pelo menos 90% de linhas, statements, funções e branches, e se o frontend (`npm test`, em `front/package.json`) tiver pelo menos 90% de linhas, funções e branches. Abaixo disso o `pr-checks` reprova.
+- **Valores medidos hoje** (09/12/2026): backend 96,6% de linhas e 91,4% de branches; frontend 99,5% de linhas e 98,8% de branches. Os badges acima são atualizados a cada release na branch `status`.
+- **Escopo da medição do front.** O runner de testes do Node só mede os arquivos que os testes importam. A cobertura do front cobre `utils`, `services`, `lib` e a lógica do middleware, e não os componentes de tela, que não têm teste automatizado.
+- Para ler o resultado localmente: `cd back && npm test -- --coverage` mostra a tabela por arquivo e `coverage/lcov-report/index.html` traz o detalhe por linha; `cd front && npm test` imprime a tabela ao final.
 
 ## Weekly
 Acesse nossa weekly no [Canva](https://canva.link/ig3m8fzockzm8yh).

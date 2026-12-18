@@ -150,6 +150,114 @@ jobs:
   #         projectBaseDir: front
 
 # --------------------------------------------------------------------
+# 2.1) COBERTURA DOS TESTES ------------------------------------------
+# --------------------------------------------------------------------
+  # Os testes e o gate de 90% já rodam no pr-checks antes do merge. Este job
+  # mede de novo só para publicar os números nos badges do README, como o
+  # backend faz. Nenhum job depende dele e ele não derruba a pipeline: o deploy
+  # só roda quando a pipeline termina com sucesso, e o badge não pode travá-lo.
+  run-tests:
+    name: 2.1 Medir a cobertura do front
+    runs-on: ubuntu-latest
+    needs: prepare-tag
+    continue-on-error: true
+    timeout-minutes: 15
+    # O job instala e executa as dependências npm, então fica só com leitura:
+    # o badge é gravado pelo job update-coverage-badge, sem npm.
+    permissions:
+      contents: read
+    outputs:
+      linhas: ${{ steps.coverage.outputs.linhas }}
+      branches: ${{ steps.coverage.outputs.branches }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Instalar dependências
+        working-directory: ./front
+        run: npm ci
+
+      - name: Rodar testes com cobertura
+        working-directory: ./front
+        run: npm run test:cobertura
+
+      # O reporter lcov grava, por arquivo, as linhas e os branches encontrados
+      # (LF, BRF) e cobertos (LH, BRH). A soma dá o mesmo total da tabela do
+      # runner de testes.
+      - name: Extrair cobertura total
+        id: coverage
+        working-directory: ./front
+        run: |
+          if [ ! -f lcov.info ]; then
+            echo "lcov.info não encontrado."
+            exit 1
+          fi
+
+          awk -F: '
+            /^LF:/  { lf += $2 }
+            /^LH:/  { lh += $2 }
+            /^BRF:/ { bf += $2 }
+            /^BRH:/ { bh += $2 }
+            END {
+              if (lf == 0 || bf == 0) {
+                print "lcov sem linhas ou branches." > "/dev/stderr"
+                exit 1
+              }
+              printf "linhas=%.2f\nbranches=%.2f\n", 100 * lh / lf, 100 * bh / bf
+            }' lcov.info | tee -a "$GITHUB_OUTPUT"
+
+  update-coverage-badge:
+    name: 2.2 Atualizar badge de cobertura do front
+    runs-on: ubuntu-latest
+    needs: run-tests
+    permissions:
+      contents: write
+    steps:
+      # Os badges ficam na branch status: a main é protegida e recusa o commit
+      # direto. Falha aqui não derruba a pipeline, senão o deploy é pulado. Os
+      # números vêm de um job que executou o código das dependências, então
+      # entram no shell como variável e só são usados se forem números.
+      - name: Publicar cobertura na branch status
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COBERTURA_LINHAS: ${{ needs.run-tests.outputs.linhas }}
+          COBERTURA_BRANCHES: ${{ needs.run-tests.outputs.branches }}
+        run: |
+          for valor in "$COBERTURA_LINHAS" "$COBERTURA_BRANCHES"; do
+            if ! [[ "$valor" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+              echo "Cobertura inválida: '$valor'."
+              exit 1
+            fi
+          done
+
+          # Commit via API do GitHub, com o GH_TOKEN. O JSON segue o formato
+          # endpoint do shields.io, que o README consulta.
+          publicar() {
+            arquivo=$1
+            json=$(printf '{"schemaVersion":1,"label":"%s","message":"%s%%","color":"brightgreen"}' "$2" "$3")
+            sha=$(gh api "repos/${GITHUB_REPOSITORY}/contents/${arquivo}?ref=status" --jq .sha 2>/dev/null) || sha=''
+            gh api \
+              --method PUT \
+              -H "Accept: application/vnd.github.v3+json" \
+              "/repos/${GITHUB_REPOSITORY}/contents/${arquivo}" \
+              -f branch=status \
+              -f message="ci: atualizar ${arquivo} para $3%" \
+              -f content="$(printf '%s' "$json" | base64 -w0)" \
+              ${sha:+-f sha="$sha"}
+          }
+
+          publicar front-coverage.json "Front Coverage" "$COBERTURA_LINHAS"
+          publicar front-branches.json "Front Branches" "$COBERTURA_BRANCHES"
+
+# --------------------------------------------------------------------
 # 3) BUILD DA IMAGEM POR PLATAFORMA ----------------------------------
 # --------------------------------------------------------------------
   # O arm64 emulado com QEMU no runner amd64 travava no npm ci ("qemu: uncaught
