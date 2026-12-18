@@ -55,6 +55,7 @@ Páginas da [Wiki do projeto](https://github.com/jardimdesoftware/edutrace/wiki)
 - [CI/CD e Deploy](https://github.com/jardimdesoftware/edutrace/wiki/CI-CD-e-Deploy)
 - [Documento de Visão](https://github.com/jardimdesoftware/edutrace/wiki/Documento-de-Visão) e [Documento de Requisitos](https://github.com/jardimdesoftware/edutrace/wiki/Documento-de-Requisitos-(User-Stories))
 - [CHANGELOG](https://github.com/jardimdesoftware/edutrace/blob/status/CHANGELOG.md), [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) e [CODEOWNERS](.github/CODEOWNERS)
+- [Observabilidade](observability/README.md): métricas, logs e traces da API, com as configurações da stack e o filtro que impede dado pessoal de sair.
 
 
 ## Como rodar
