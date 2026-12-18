@@ -1,3 +1,6 @@
+// Primeiro import: a telemetria precisa registrar os ganchos antes do Express,
+// do Nest e do pg serem carregados. Sem OTEL_EXPORTER_OTLP_ENDPOINT não faz nada.
+import './telemetry/start';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
