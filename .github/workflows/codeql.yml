@@ -1,0 +1,57 @@
+name: CodeQL
+
+# Análise estática de segurança do GitHub (SAST), em complemento ao Semgrep. O
+# setup padrão do CodeQL está desligado no repositório (parou em 26/08/2026), e
+# um workflow avançado só convive com ele desligado. Os resultados aparecem em
+# Security > Code scanning.
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  schedule:
+    # GitHub Actions cron usa UTC: toda segunda, às 03:17. A varredura semanal
+    # pega alertas de consultas novas mesmo sem commit.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # JavaScript e TypeScript cobrem o back (NestJS) e o front (Next.js);
+        # actions analisa os workflows em busca de injeção de script e de
+        # permissões excessivas. Nenhuma das duas precisa de build.
+        language: [javascript-typescript, actions]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Inicializar o CodeQL
+        uses: github/codeql-action/init@7bac640ac6f64ac363059485c29a32930e1abf66 # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analisar
+        uses: github/codeql-action/analyze@7bac640ac6f64ac363059485c29a32930e1abf66 # v4
+        with:
+          category: "/language:${{ matrix.language }}"
