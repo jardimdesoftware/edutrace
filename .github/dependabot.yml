@@ -93,6 +93,54 @@ updates:
           - "@types/*"
 
   # ─────────────────────────────────────────────
+  # Backend — imagem base do Dockerfile (docker)
+  # ─────────────────────────────────────────────
+  - package-ecosystem: "docker"
+    directory: "/back"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore: "
+    labels:
+      - "type: chore"
+    ignore:
+      # A imagem acompanha o Node 24 do CI (NODE_VERSION no pr-checks.yml).
+      # Trocar de major é decisão do projeto, junto com o CI e o engines.
+      - dependency-name: "node"
+        update-types:
+          - "version-update:semver-major"
+
+  # ─────────────────────────────────────────────
+  # Frontend — imagem base do Dockerfile (docker)
+  # ─────────────────────────────────────────────
+  - package-ecosystem: "docker"
+    directory: "/front"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore: "
+    labels:
+      - "type: chore"
+    ignore:
+      # A imagem acompanha o Node 24 do CI (NODE_VERSION no pr-checks.yml).
+      # Trocar de major é decisão do projeto, junto com o CI e o engines.
+      - dependency-name: "node"
+        update-types:
+          - "version-update:semver-major"
+
+  # ─────────────────────────────────────────────
   # GitHub Actions (workflows fixados por SHA)
   # ─────────────────────────────────────────────
   - package-ecosystem: "github-actions"
