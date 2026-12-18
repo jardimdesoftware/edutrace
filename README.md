@@ -56,6 +56,13 @@ Páginas da [Wiki do projeto](https://github.com/jardimdesoftware/edutrace/wiki)
 - [Documento de Visão](https://github.com/jardimdesoftware/edutrace/wiki/Documento-de-Visão) e [Documento de Requisitos](https://github.com/jardimdesoftware/edutrace/wiki/Documento-de-Requisitos-(User-Stories))
 - [CHANGELOG](https://github.com/jardimdesoftware/edutrace/blob/status/CHANGELOG.md), [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md) e [CODEOWNERS](.github/CODEOWNERS)
 
+No repositório, junto do código:
+
+- [Privacidade e LGPD](docs/lgpd.md): dados tratados, controles, retenção e as decisões que cabem ao controlador.
+- [Proxy reverso (nginx)](docs/security/reverse-proxy.md) e [evidências de segurança](docs/security/evidence/).
+- [Tags de versão sem release](docs/tags-sem-release.md) e o script `.github/scripts/tags-sem-release.sh`.
+- [Evidências de carga (k6)](evidencias/README.md) e a [análise do gargalo](evidencias/ANALISE-GARGALO-K6.md).
+
 
 ## Como rodar
 
