@@ -8,7 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { JsonWebTokenError, JwtService } from '@nestjs/jwt';
+import { JsonWebTokenError, JwtService, TokenExpiredError } from '@nestjs/jwt';
 import { Request } from 'express';
 import { IS_PUBLIC_KEY, jwtConstants } from './constants/constants';
 import { ALLOW_PASSWORD_CHANGE_KEY } from './decorators/allow-password-change.decorator';
@@ -45,11 +45,8 @@ export class AuthGuard implements CanActivate {
     if (!token) {
       throw new UnauthorizedException();
     }
+    const payload = await this.verifyToken(token, request.ip);
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
-        secret: jwtConstants.secret,
-      });
-
       // A assinatura sozinha não diz se a sessão ainda vale: token de sessão
       // revogada, por logout ou por login em outro lugar, continua com
       // assinatura válida até vencer.
@@ -118,13 +115,8 @@ export class AuthGuard implements CanActivate {
         throw error;
       }
 
-      // Só a verificação do token diz que ele venceu ou é inválido. Falha do
-      // banco ao consultar a sessão não pode virar 401, porque o 401 encerra a
-      // sessão do usuário no front.
-      if (error instanceof JsonWebTokenError) {
-        throw new UnauthorizedException('Token expirado');
-      }
-
+      // Falha do banco ao consultar a sessão não pode virar 401, porque o 401
+      // encerra a sessão do usuário no front.
       this.logger.error(
         'Falha ao validar a sessão',
         error instanceof Error ? error.stack : String(error),
@@ -134,6 +126,28 @@ export class AuthGuard implements CanActivate {
       );
     }
     return true;
+  }
+
+  // Só esta verificação diz que o token venceu ou é inválido. A resposta é a
+  // mesma nos dois casos, e o log guarda o motivo da recusa: assinatura ou
+  // formato inválido é token forjado ou corrompido, e não uma sessão que venceu.
+  private async verifyToken(token: string, ip?: string) {
+    try {
+      return await this.jwtService.verifyAsync(token, {
+        secret: jwtConstants.secret,
+      });
+    } catch (error) {
+      if (!(error instanceof TokenExpiredError)) {
+        // A mensagem dos outros erros (o JSON.parse do conteúdo) pode trazer um
+        // trecho do token.
+        const reason =
+          error instanceof JsonWebTokenError
+            ? error.message
+            : 'conteúdo ilegível';
+        this.logger.warn(`Token recusado: ${reason} (IP ${ip})`);
+      }
+      throw new UnauthorizedException('Token expirado');
+    }
   }
 
   // O navegador envia o token no cookie HttpOnly. O Bearer continua aceito para
