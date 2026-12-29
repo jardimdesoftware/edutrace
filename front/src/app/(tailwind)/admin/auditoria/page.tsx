@@ -153,7 +153,7 @@ export default function AuditoriaPage() {
               ))}
             </select>
           </label>
-          <label className="text-sm font-medium text-slate-700 lg:col-span-2">
+          <label className="text-sm font-medium text-slate-700">
             Registro
             <select className={CAMPO} value={rascunho.entity ?? ''} onChange={(e) => atualizar('entity', e.target.value)}>
               <option value="">Todos</option>
@@ -161,6 +161,19 @@ export default function AuditoriaPage() {
                 <option key={valor} value={valor}>{rotulo}</option>
               ))}
             </select>
+          </label>
+          <label className="text-sm font-medium text-slate-700">
+            Nº do registro
+            <input
+              type="text"
+              inputMode="numeric"
+              className={CAMPO}
+              maxLength={11}
+              pattern="\s*#?[0-9]+\s*"
+              title="O número que aparece depois do # na coluna Registro"
+              value={rascunho.entity_id ?? ''}
+              onChange={(e) => atualizar('entity_id', e.target.value)}
+            />
           </label>
           <label className="text-sm font-medium text-slate-700">
             De
@@ -191,7 +204,10 @@ export default function AuditoriaPage() {
             </button>
           </div>
         </form>
-        <p className="mt-2 text-xs text-slate-500">A exportação usa os filtros aplicados e também fica registrada no log.</p>
+        <p className="mt-2 text-xs text-slate-500">
+          A exportação usa os filtros aplicados e também fica registrada no log. A desativação de um usuário aparece
+          como “Alterou”, com a data no campo deleted_at.
+        </p>
         {avisoDaExportacao && <p role="status" className="mt-2 text-sm text-amber-700">{avisoDaExportacao}</p>}
 
         <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200 bg-white" aria-busy={carregando}>
