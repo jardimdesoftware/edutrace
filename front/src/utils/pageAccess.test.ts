@@ -78,6 +78,12 @@ describe("canAccessPage", () => {
     }
   });
 
+  it("denies /visual-preview to every level: only the development server opens it, without a session", () => {
+    for (const nivel of TODOS) {
+      assert.equal(canAccessPage("/visual-preview", [nivel]), false, String(nivel));
+    }
+  });
+
   it("denies /editar-pei to every level, because the PEI is now edited on /pei", () => {
     for (const nivel of TODOS) {
       assert.equal(canAccessPage("/editar-pei", [nivel]), false, String(nivel));
@@ -197,6 +203,8 @@ describe("conteudoDaHome with several roles", () => {
 // sem entrada no mapa só apareceria como redirecionamento para a home.
 const APP_DIR = fileURLToPath(new URL("../app/", import.meta.url));
 const PAGINAS_PUBLICAS = ["/", "/login", "/forgot-password", "/definir-senha"];
+// O middleware só a abre no servidor de desenvolvimento, e a nega em produção.
+const PAGINAS_DE_DESENVOLVIMENTO = ["/visual-preview"];
 
 function rotasDasPaginas(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entrada) => {
@@ -218,7 +226,7 @@ describe("pages of the app", () => {
     assert.ok(rotas.includes("/estudantes/visualizar"), rotas.join(", "));
   });
 
-  for (const rota of rotas) {
+  for (const rota of rotas.filter((r) => !PAGINAS_DE_DESENVOLVIMENTO.includes(r))) {
     it(`lists ${rota} as public or in the allowlist`, () => {
       const liberada =
         PAGINAS_PUBLICAS.includes(rota) ||
