@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.65.4] - 2026-12-29
+
+- fix: corrige alertas de segurança das dependências (#1050)
+
 ## [1.65.3] - 2026-12-29
 
 - chore: atualiza dependências do Dependabot (#1049)
