@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsObject } from 'class-validator';
+import { FormAnswers } from 'src/common/form-answers';
 
 export class CreateAnamnesisDto {
   @ApiProperty({
@@ -27,6 +28,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo Identification não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo Identification deve ser um objeto JSON.' })
   identification: object;
 
@@ -56,6 +58,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo family_data não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo family_data deve ser um objeto JSON.' })
   family_data: object;
 
@@ -87,6 +90,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo family_coditions não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo family_coditions deve ser um objeto JSON.' })
   family_conditions: object;
 
@@ -123,6 +127,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo mother_background não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo mother_background deve ser um objeto JSON.' })
   mother_background: object;
 
@@ -139,6 +144,7 @@ export class CreateAnamnesisDto {
   @IsNotEmpty({
     message: 'O campo verbal_language_three_years não deve estar vazio.',
   })
+  @FormAnswers()
   @IsObject({
     message: 'O campo verbal_language_three_years deve ser um objeto JSON.',
   })
@@ -177,6 +183,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo development não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo development deve ser um objeto JSON.' })
   development: object;
 
@@ -192,6 +199,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo school_information não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo school_information deve ser um objeto JSON.' })
   school_information: object;
 
@@ -204,6 +212,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo school_information não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo school_information deve ser um objeto JSON.' })
   sexuality: object;
 
@@ -226,6 +235,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo student_assessment não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo student_assessment deve ser um objeto JSON.' })
   student_assessment: object;
 
@@ -248,6 +258,7 @@ export class CreateAnamnesisDto {
     },
   })
   @IsNotEmpty({ message: 'O campo student_development não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo student_development deve ser um objeto JSON.' })
   student_development: object;
 }
