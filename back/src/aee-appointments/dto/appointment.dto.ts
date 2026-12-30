@@ -4,9 +4,11 @@ import {
   IsISO8601,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
+import { MAX_ID } from 'src/common/parse-positive-id.pipe';
 
 export const APPOINTMENT_NOTES_MAX = 500;
 
@@ -14,6 +16,7 @@ export class CreateAppointmentDto {
   @ApiProperty({ description: 'Id do estudante atendido pelo professor' })
   @IsInt({ message: 'O campo id_student deve ser um número inteiro.' })
   @Min(1, { message: 'O campo id_student deve ser um id válido.' })
+  @Max(MAX_ID, { message: 'O campo id_student deve ser um id válido.' })
   id_student: number;
 
   @ApiProperty({ description: 'Início do atendimento (ISO 8601)' })

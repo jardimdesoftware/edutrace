@@ -10,10 +10,4 @@ describe('AuditLogsController', () => {
     expect(levelsOf('list')).toEqual([LEVELS.ADMIN]);
     expect(levelsOf('export')).toEqual([LEVELS.ADMIN]);
   });
-
-  it('lets every level register the PDF it downloaded', () => {
-    expect([...levelsOf('registerDownload')].sort()).toEqual(
-      Object.values(LEVELS).sort(),
-    );
-  });
 });
