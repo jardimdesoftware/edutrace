@@ -74,56 +74,78 @@ export class AeeAppointmentsService {
 
   async create(teacherId: number, dto: CreateAppointmentDto) {
     const { start, end } = this.period(dto.starts_at, dto.ends_at);
-    await this.assertAttends(teacherId, dto.id_student);
-    await this.assertFree(teacherId, start, end);
 
-    return this.prisma.aeeAppointment.create({
-      data: {
-        id_teacher: teacherId,
-        id_student: dto.id_student,
-        starts_at: start,
-        ends_at: end,
-        notes: dto.notes?.trim() || null,
-      },
-      select: APPOINTMENT_SELECT,
+    return this.withTeacherLock(teacherId, async (tx) => {
+      await this.assertAttends(tx, teacherId, dto.id_student);
+      await this.assertFree(tx, teacherId, start, end);
+
+      return tx.aeeAppointment.create({
+        data: {
+          id_teacher: teacherId,
+          id_student: dto.id_student,
+          starts_at: start,
+          ends_at: end,
+          notes: dto.notes?.trim() || null,
+        },
+        select: APPOINTMENT_SELECT,
+      });
     });
   }
 
   async update(teacherId: number, id: number, dto: UpdateAppointmentDto) {
-    const current = await this.findOwned(teacherId, id);
+    return this.withTeacherLock(teacherId, async (tx) => {
+      const current = await this.findOwned(tx, teacherId, id);
 
-    const { start, end } = this.period(
-      dto.starts_at ?? current.starts_at.toISOString(),
-      dto.ends_at ?? current.ends_at.toISOString(),
-    );
-    const studentId = dto.id_student ?? current.id_student;
+      const { start, end } = this.period(
+        dto.starts_at ?? current.starts_at.toISOString(),
+        dto.ends_at ?? current.ends_at.toISOString(),
+      );
+      const studentId = dto.id_student ?? current.id_student;
 
-    if (studentId !== current.id_student) {
-      await this.assertAttends(teacherId, studentId);
-    }
-    await this.assertFree(teacherId, start, end, id);
+      if (studentId !== current.id_student) {
+        await this.assertAttends(tx, teacherId, studentId);
+      }
+      await this.assertFree(tx, teacherId, start, end, id);
 
-    return this.prisma.aeeAppointment.update({
-      where: { id },
-      data: {
-        id_student: studentId,
-        starts_at: start,
-        ends_at: end,
-        ...(dto.notes !== undefined && { notes: dto.notes.trim() || null }),
-      },
-      select: APPOINTMENT_SELECT,
+      return tx.aeeAppointment.update({
+        where: { id },
+        data: {
+          id_student: studentId,
+          starts_at: start,
+          ends_at: end,
+          ...(dto.notes !== undefined && { notes: dto.notes.trim() || null }),
+        },
+        select: APPOINTMENT_SELECT,
+      });
     });
   }
 
   async remove(teacherId: number, id: number) {
-    await this.findOwned(teacherId, id);
+    await this.findOwned(this.prisma, teacherId, id);
     await this.prisma.aeeAppointment.delete({ where: { id } });
+  }
+
+  // Trava a linha do professor até o fim da gravação, como no encaminhamento ao
+  // AEE. Dois pedidos simultâneos do mesmo professor se enfileiram, e a
+  // conferência de horário livre do segundo enxerga o que o primeiro gravou.
+  private withTeacherLock<T>(
+    teacherId: number,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${teacherId} FOR UPDATE`;
+      return write(tx);
+    });
   }
 
   // O horário de outro professor responde 404, igual ao inexistente, para não
   // confirmar que o id existe.
-  private async findOwned(teacherId: number, id: number) {
-    const found = await this.prisma.aeeAppointment.findFirst({
+  private async findOwned(
+    client: Prisma.TransactionClient,
+    teacherId: number,
+    id: number,
+  ) {
+    const found = await client.aeeAppointment.findFirst({
       where: { id, id_teacher: teacherId },
     });
     if (!found) {
@@ -143,8 +165,12 @@ export class AeeAppointmentsService {
     return { start, end };
   }
 
-  private async assertAttends(teacherId: number, studentId: number) {
-    const student = await this.prisma.user.findFirst({
+  private async assertAttends(
+    client: Prisma.TransactionClient,
+    teacherId: number,
+    studentId: number,
+  ) {
+    const student = await client.user.findFirst({
       where: { id: studentId, ...attendedBy(teacherId) },
       select: { id: true },
     });
@@ -155,12 +181,13 @@ export class AeeAppointmentsService {
 
   // Um professor não atende dois estudantes ao mesmo tempo.
   private async assertFree(
+    client: Prisma.TransactionClient,
     teacherId: number,
     start: Date,
     end: Date,
     ignoreId?: number,
   ) {
-    const clash = await this.prisma.aeeAppointment.findFirst({
+    const clash = await client.aeeAppointment.findFirst({
       where: {
         id_teacher: teacherId,
         starts_at: { lt: end },
