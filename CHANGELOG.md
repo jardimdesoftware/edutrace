@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.65.9] - 2026-12-30
+
+- fix(back): valida o id das rotas antes de converter (#1057)
+
 ## [1.65.8] - 2026-12-30
 
 - fix(back): recusa o caractere nulo na entrada com 400 (#1056)
