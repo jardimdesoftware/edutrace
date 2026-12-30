@@ -51,6 +51,17 @@ export class ListAuditLogsQueryDto {
   @Matches(/^[A-Za-z]{1,50}$/)
   entity?: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Id do registro alterado. Cada tabela tem a própria numeração, então use junto com entity.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ID)
+  entity_id?: number;
+
   @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)

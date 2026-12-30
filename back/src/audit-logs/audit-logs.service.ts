@@ -28,6 +28,7 @@ export function auditLogsWhere(
   return {
     ...(query.action ? { action: query.action } : {}),
     ...(query.entity ? { entity: query.entity } : {}),
+    ...(query.entity_id ? { entity_id: query.entity_id } : {}),
     ...(query.actor_id ? { actor_id: query.actor_id } : {}),
     ...(query.from || query.to
       ? {

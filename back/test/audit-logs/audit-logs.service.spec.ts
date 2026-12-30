@@ -26,6 +26,7 @@ describe('AuditLogsService', () => {
       auditLogsWhere({
         action: AuditAction.DELETE,
         entity: 'Comments',
+        entity_id: 12,
         actor_id: 4,
         from: '2026-01-01T00:00:00Z',
         search: 'ana',
@@ -33,6 +34,7 @@ describe('AuditLogsService', () => {
     ).toEqual({
       action: AuditAction.DELETE,
       entity: 'Comments',
+      entity_id: 12,
       actor_id: 4,
       created_at: { gte: new Date('2026-01-01T00:00:00Z') },
       OR: [
