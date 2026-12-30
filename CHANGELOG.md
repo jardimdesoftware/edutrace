@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.65.6] - 2026-12-30
+
+- fix(back): impede dois atendimentos do AEE no mesmo horário (#1054)
+
 ## [1.65.5] - 2026-12-30
 
 - fix(back): preserva o histórico nas edições simultâneas de uma anotação (#1053)
