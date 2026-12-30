@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   ExecutionContext,
   ForbiddenException,
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -271,6 +272,59 @@ describe('AuthGuard', () => {
       await expect(guard.canActivate(context)).rejects.toThrow(
         new UnauthorizedException('Token expirado'),
       );
+    });
+
+    // A resposta não diz o motivo a quem enviou o token; o log diz a quem opera.
+    describe('log of a refused token', () => {
+      const PAYLOAD = '{"segredo":"nao-vai-ao-log"}';
+      let warn: jest.SpyInstance;
+      let error: jest.SpyInstance;
+
+      const refuse = async (failure: Error) => {
+        jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+        jest.spyOn(jwtService, 'verifyAsync').mockRejectedValue(failure);
+        const context = createMockExecutionContext({
+          authorization: 'Bearer token-recusado',
+        });
+
+        await expect(guard.canActivate(context)).rejects.toThrow(
+          new UnauthorizedException('Token expirado'),
+        );
+      };
+
+      beforeEach(() => {
+        warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+        error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      });
+
+      afterEach(() => {
+        warn.mockRestore();
+        error.mockRestore();
+      });
+
+      it('should say why a forged token was refused, without the token', async () => {
+        await refuse(new JsonWebTokenError('invalid signature'));
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toContain('invalid signature');
+        expect(warn.mock.calls[0][0]).not.toContain('token-recusado');
+      });
+
+      it('should not log a token that only expired', async () => {
+        await refuse(new TokenExpiredError('jwt expired', new Date()));
+
+        expect(warn).not.toHaveBeenCalled();
+      });
+
+      // A biblioteca deixa subir o SyntaxError do JSON.parse, que traz um
+      // trecho do conteúdo na mensagem.
+      it('should answer 401, not 503, to a token whose content is not JSON', async () => {
+        await refuse(new SyntaxError(`Unexpected token in ${PAYLOAD}`));
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).not.toContain('segredo');
+        expect(error).not.toHaveBeenCalled();
+      });
     });
 
     it('should answer 503, not 401, when the session lookup fails in the database', async () => {
