@@ -10,16 +10,19 @@ import {
   HttpCode,
   HttpStatus,
   ParseEnumPipe,
-  ParseIntPipe,
   Query,
   Req,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { ApiBody, ApiQuery } from '@nestjs/swagger';
+import { ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AllowLevels } from 'src/auth/decorators/allow-levels.decorator';
+import {
+  ParsePositiveIdPipe,
+  PositiveIdParam,
+} from 'src/common/parse-positive-id.pipe';
 import { LEVELS } from 'src/constants';
 import { maskUserCpf, maskUsersCpf } from 'src/common/mask-cpf';
 import { AuthenticatedRequest } from 'src/comments/types/express';
@@ -112,8 +115,11 @@ export class UsersController {
   // Diz ao administrador, antes de excluir, se a conta tem dados: com dados ela
   // será desativada no fim da carência, sem dados será apagada.
   @AllowLevels(LEVELS.ADMIN)
+  @ApiParam({ name: 'id', type: Number })
   @Get(':id/deletion-preview')
-  async deletionPreview(@Param('id', ParseIntPipe) id: number) {
+  async deletionPreview(
+    @PositiveIdParam('id', ParsePositiveIdPipe) id: number,
+  ) {
     return this.usersService.deletionPreview(id);
   }
 
@@ -140,9 +146,10 @@ export class UsersController {
       'Senha do administrador e pedido para lembrá-la por 10 minutos.',
   })
   @Throttle(AUTH_THROTTLE)
+  @ApiParam({ name: 'id', type: Number })
   @Delete(':id')
   async remove(
-    @Param('id', ParseIntPipe) id: number,
+    @PositiveIdParam('id', ParsePositiveIdPipe) id: number,
     @Body() deleteUserDto: DeleteUserDto,
     @Req() req: AuthenticatedRequest,
   ) {
@@ -158,8 +165,9 @@ export class UsersController {
 
   @AllowLevels(LEVELS.ADMIN)
   @HttpCode(HttpStatus.OK)
+  @ApiParam({ name: 'id', type: Number })
   @Post(':id/restore')
-  async restore(@Param('id', ParseIntPipe) id: number) {
+  async restore(@PositiveIdParam('id', ParsePositiveIdPipe) id: number) {
     return maskUserCpf(await this.usersService.restore(id));
   }
 }
