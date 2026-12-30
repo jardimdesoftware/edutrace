@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.65.8] - 2026-12-30
+
+- fix(back): recusa o caractere nulo na entrada com 400 (#1056)
+
 ## [1.65.7] - 2026-12-30
 
 - fix(back): responde 409 no envio repetido de triagem e anamnese (#1055)
