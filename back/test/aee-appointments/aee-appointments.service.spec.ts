@@ -25,6 +25,8 @@ describe('AeeAppointmentsService', () => {
       update: jest.Mock;
       delete: jest.Mock;
     };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   const stored = {
@@ -49,6 +51,10 @@ describe('AeeAppointmentsService', () => {
         update: jest.fn().mockResolvedValue(stored),
         delete: jest.fn().mockResolvedValue(stored),
       },
+      $queryRaw: jest.fn(),
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(prisma),
+      ),
     };
     service = new AeeAppointmentsService(prisma as never);
   });

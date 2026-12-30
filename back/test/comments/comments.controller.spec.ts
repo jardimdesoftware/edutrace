@@ -73,9 +73,9 @@ describe('CommentsController', () => {
 
       jest.spyOn(service, 'create').mockRejectedValue(new Error('DB error'));
 
-      await expect(controller.create(createDto as any, request)).rejects.toThrow(
-        'DB error',
-      );
+      await expect(
+        controller.create(createDto as any, request),
+      ).rejects.toThrow('DB error');
     });
   });
 
@@ -127,20 +127,10 @@ describe('CommentsController', () => {
 
       jest.spyOn(service, 'findAllByIdUser').mockResolvedValue(page as any);
 
-      const result = await controller.findAllByIdUser('10', {}, request);
+      const result = await controller.findAllByIdUser(10, {}, request);
 
       expect(service.findAllByIdUser).toHaveBeenCalledWith(10, {}, request);
       expect(result).toEqual(page);
-    });
-
-    it('should convert id_user param from string to number', async () => {
-      const request = { user: { sub: 42, roles: [2] } } as any;
-
-      jest.spyOn(service, 'findAllByIdUser').mockResolvedValue(page as any);
-
-      await controller.findAllByIdUser('42', {}, request);
-
-      expect(service.findAllByIdUser).toHaveBeenCalledWith(42, {}, request);
     });
 
     it('should pass the validated query to the service', async () => {
@@ -153,7 +143,7 @@ describe('CommentsController', () => {
 
       jest.spyOn(service, 'findAllByIdUser').mockResolvedValue(page as any);
 
-      await controller.findAllByIdUser('10', query, request);
+      await controller.findAllByIdUser(10, query, request);
 
       expect(service.findAllByIdUser).toHaveBeenCalledWith(10, query, request);
     });
@@ -179,9 +169,9 @@ describe('CommentsController', () => {
           ),
         );
 
-      await expect(
-        controller.findAllByIdUser('10', {}, request),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(controller.findAllByIdUser(10, {}, request)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 

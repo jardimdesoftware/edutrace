@@ -17,6 +17,12 @@ describe('auditoria', () => {
     );
   });
 
+  it('filters by the number of the record, with or without the # of the table', () => {
+    assert.equal(consultaDaAuditoria({ entity: 'User', entity_id: '3' }), '?entity=User&entity_id=3');
+    assert.equal(consultaDaAuditoria({ entity_id: ' #12 ' }), '?entity_id=12');
+    assert.equal(consultaDaAuditoria({ entity_id: '  ' }), '');
+  });
+
   it('covers the whole chosen days, from 00:00 to 23:59:59.999 local time', () => {
     const params = new URLSearchParams(
       consultaDaAuditoria({ from: '2026-03-01', to: '2026-03-02' }),

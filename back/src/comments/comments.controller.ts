@@ -4,8 +4,6 @@ import {
   Post,
   Patch,
   Body,
-  Param,
-  ParseIntPipe,
   Query,
   Request,
 } from '@nestjs/common';
@@ -14,8 +12,12 @@ import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
 import { ListCommentsQueryDto } from './dto/list-comments-query.dto';
 import { AllowLevels } from 'src/auth/decorators/allow-levels.decorator';
+import {
+  ParsePositiveIdPipe,
+  PositiveIdParam,
+} from 'src/common/parse-positive-id.pipe';
 import { LEVELS } from 'src/constants';
-import { ApiBody } from '@nestjs/swagger';
+import { ApiBody, ApiParam } from '@nestjs/swagger';
 import { AuthenticatedRequest } from './types/express';
 
 @Controller('comments')
@@ -59,9 +61,10 @@ export class CommentsController {
     type: UpdateCommentDto,
     description: 'Objeto para edição de uma anotação existente.',
   })
+  @ApiParam({ name: 'id', type: Number })
   @Patch(':id')
   async update(
-    @Param('id', ParseIntPipe) id: number,
+    @PositiveIdParam('id', ParsePositiveIdPipe) id: number,
     @Body() updateCommentDto: UpdateCommentDto,
     @Request() request: AuthenticatedRequest,
   ) {
@@ -75,12 +78,13 @@ export class CommentsController {
     LEVELS.PROFISSIONAL_NAPNE,
     LEVELS.PROFESSOR_AEE,
   )
+  @ApiParam({ name: 'id_user', type: Number })
   @Get(':id_user')
   findAllByIdUser(
-    @Param('id_user') id_user: string,
+    @PositiveIdParam('id_user', ParsePositiveIdPipe) id_user: number,
     @Query() query: ListCommentsQueryDto,
     @Request() request: AuthenticatedRequest,
   ) {
-    return this.commentsService.findAllByIdUser(+id_user, query, request);
+    return this.commentsService.findAllByIdUser(id_user, query, request);
   }
 }

@@ -1,7 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { AuditAction, Prisma } from '@prisma/client';
 import { PrismaService } from 'src/database/prisma.service';
-import { AUDIT_LOG_EXPORT_LIMIT, AUDIT_LOG_PAGE_SIZE } from 'src/constants';
+import { hasAnyRole } from 'src/auth/roles';
+import {
+  AUDIT_LOG_EXPORT_LIMIT,
+  AUDIT_LOG_PAGE_SIZE,
+  LEVELS,
+} from 'src/constants';
+import { StudentsService } from 'src/students/students.service';
 import { auditContext, AuditEntry } from './audit-context';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto';
 import { RegisterDownloadDto } from './dto/register-download.dto';
@@ -22,6 +28,7 @@ export function auditLogsWhere(
   return {
     ...(query.action ? { action: query.action } : {}),
     ...(query.entity ? { entity: query.entity } : {}),
+    ...(query.entity_id ? { entity_id: query.entity_id } : {}),
     ...(query.actor_id ? { actor_id: query.actor_id } : {}),
     ...(query.from || query.to
       ? {
@@ -46,7 +53,10 @@ export function auditLogsWhere(
 
 @Injectable()
 export class AuditLogsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly studentsService: StudentsService,
+  ) {}
 
   async list(query: ListAuditLogsQueryDto) {
     const page = query.page ?? 1;
@@ -96,11 +106,28 @@ export class AuditLogsService {
     return { items, truncated: rows.length > AUDIT_LOG_EXPORT_LIMIT };
   }
 
-  registerDownload(dto: RegisterDownloadDto): void {
+  // O corpo vem do navegador, então só entra no log o que a sessão poderia
+  // baixar: o relatório de um estudante que existe, ou a própria agenda, que é
+  // do Professor do AEE e não tem id. O autor é sempre o da sessão.
+  async registerDownload(
+    dto: RegisterDownloadDto,
+    roles: readonly number[],
+  ): Promise<void> {
+    let entityId: number | null = null;
+
+    if (dto.entity === 'StudentReport') {
+      const student = await this.studentsService.findOneOrFail({
+        id: dto.entity_id,
+      });
+      entityId = student.id;
+    } else if (!hasAnyRole(roles, [LEVELS.PROFESSOR_AEE])) {
+      throw new ForbiddenException('A agenda é só do Professor do AEE.');
+    }
+
     recordInRequest({
       action: AuditAction.DOWNLOAD,
       entity: dto.entity,
-      entity_id: dto.entity_id ?? null,
+      entity_id: entityId,
       changes: null,
       detail: null,
     });

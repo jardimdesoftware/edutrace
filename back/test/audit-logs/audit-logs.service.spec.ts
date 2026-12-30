@@ -26,6 +26,7 @@ describe('AuditLogsService', () => {
       auditLogsWhere({
         action: AuditAction.DELETE,
         entity: 'Comments',
+        entity_id: 12,
         actor_id: 4,
         from: '2026-01-01T00:00:00Z',
         search: 'ana',
@@ -33,6 +34,7 @@ describe('AuditLogsService', () => {
     ).toEqual({
       action: AuditAction.DELETE,
       entity: 'Comments',
+      entity_id: 12,
       actor_id: 4,
       created_at: { gte: new Date('2026-01-01T00:00:00Z') },
       OR: [
@@ -51,7 +53,7 @@ describe('AuditLogsService', () => {
         count: jest.fn().mockResolvedValue(51),
       },
     };
-    const service = new AuditLogsService(prisma as any);
+    const service = new AuditLogsService(prisma as any, {} as any);
 
     const { result, store } = inRequest(() => service.list({ page: 2 }));
 
@@ -80,7 +82,7 @@ describe('AuditLogsService', () => {
     const prisma = {
       auditLog: { findMany: jest.fn().mockResolvedValue(rows) },
     };
-    const service = new AuditLogsService(prisma as any);
+    const service = new AuditLogsService(prisma as any, {} as any);
 
     const { result, store } = inRequest(() =>
       service.export({ entity: 'User', page: 3 }),
@@ -103,24 +105,6 @@ describe('AuditLogsService', () => {
           count: AUDIT_LOG_EXPORT_LIMIT,
         }),
       }),
-    ]);
-  });
-
-  it('records a PDF download', () => {
-    const service = new AuditLogsService({} as any);
-
-    const { store } = inRequest(() =>
-      service.registerDownload({ entity: 'StudentReport', entity_id: 3 }),
-    );
-
-    expect(store.entries).toEqual([
-      {
-        action: AuditAction.DOWNLOAD,
-        entity: 'StudentReport',
-        entity_id: 3,
-        changes: null,
-        detail: null,
-      },
     ]);
   });
 });

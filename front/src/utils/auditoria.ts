@@ -28,6 +28,8 @@ export type FiltrosDaAuditoria = {
   search?: string;
   action?: AcaoDaAuditoria | "";
   entity?: string;
+  // Como foi digitado: o número que a tabela mostra depois do #.
+  entity_id?: string;
   // Datas do <input type="date">, no fuso de quem consulta.
   from?: string;
   to?: string;
@@ -79,6 +81,8 @@ export function consultaDaAuditoria(filtros: FiltrosDaAuditoria): string {
   if (busca) params.set("search", busca);
   if (filtros.action) params.set("action", filtros.action);
   if (filtros.entity) params.set("entity", filtros.entity);
+  const registro = filtros.entity_id?.trim().replace(/^#/, "");
+  if (registro) params.set("entity_id", registro);
   if (filtros.from) params.set("from", inicioDoDia(filtros.from));
   if (filtros.to) params.set("to", fimDoDia(filtros.to));
   if (filtros.page && filtros.page > 1) params.set("page", String(filtros.page));

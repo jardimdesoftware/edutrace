@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -9,11 +10,21 @@ import { AuthenticatedRequest } from 'src/comments/types/express';
 import { STUDENT_RECORD_READERS } from 'src/constants';
 import { hasAnyRole } from 'src/auth/roles';
 import { StudentsService } from 'src/students/students.service';
-import { FormType } from '@prisma/client';
+import { FormType, Prisma } from '@prisma/client';
 import {
   FormRevisionsService,
   RevisionAuthor,
 } from 'src/form-revisions/form-revisions.service';
+
+// Só o código do erro é conferido: o @prisma/adapter-pg (Prisma 7) devolve o
+// P2002 sem meta.target, e o create só pode violar a unicidade do e-mail (a
+// chave primária é uma sequência).
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
 
 @Injectable()
 export class ScreeningsService {
@@ -28,17 +39,24 @@ export class ScreeningsService {
       email: createScreeningDto.email,
     });
 
-    // A triagem e a versão 1 são gravadas juntas.
-    return this.prisma.$transaction(async (tx) => {
-      const created = await tx.screening.create({ data: createScreeningDto });
-      await this.formRevisions.recordCreation(
-        tx,
-        { formType: FormType.SCREENING, idStudent: student.id },
-        created,
-        author,
-      );
-      return created;
-    });
+    try {
+      // A triagem e a versão 1 são gravadas juntas.
+      return await this.prisma.$transaction(async (tx) => {
+        const created = await tx.screening.create({ data: createScreeningDto });
+        await this.formRevisions.recordCreation(
+          tx,
+          { formType: FormType.SCREENING, idStudent: student.id },
+          created,
+          author,
+        );
+        return created;
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Este estudante já tem uma triagem.');
+      }
+      throw error;
+    }
   }
 
   async findAll() {

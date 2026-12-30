@@ -1,4 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
+import { IsObject } from 'class-validator';
+import { AuthDto } from 'src/auth/dto/auth.dto';
 import { createValidationPipe } from 'src/common/validation-pipe';
 import { CreateScreeningDto } from 'src/screenings/dto/create-screening.dto';
 import { CreateUserDto } from 'src/users/dto/create-user.dto';
@@ -17,6 +19,13 @@ const screening = {
   hearing_impairment: { necessita_de_interprete_oralizador: false, outros: '' },
   global_disorder: { necessita_de_ledor: false, outros: '' },
 };
+
+// Campo JSON sem regra própria sobre o conteúdo: as seções da triagem e da
+// anamnese recusam o caractere nulo antes, com a mensagem do campo.
+class JsonDto {
+  @IsObject()
+  answers: object;
+}
 
 function validate(metatype: new () => object, value: object) {
   return createValidationPipe().transform(value, { type: 'body', metatype });
@@ -104,5 +113,47 @@ describe('createValidationPipe', () => {
         physical_disability: 'texto no lugar do objeto',
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  // O PostgreSQL recusa o NUL em TEXT e em JSONB, e o erro subiria como 500.
+  describe('NUL character', () => {
+    const NUL_MESSAGE = 'A requisição não pode conter o caractere nulo.';
+
+    it('should reject it in a text field without a pattern', async () => {
+      expect(
+        await messages(AuthDto, {
+          email: 'joao\u0000@example.com',
+          password: 'senhaSegura123',
+        }),
+      ).toEqual([NUL_MESSAGE]);
+    });
+
+    it.each([
+      ['value', { outros: ['texto', { nota: 'a\u0000b' }] }],
+      ['key', { ['a\u0000b']: true }],
+    ])('should reject it in a %s inside a JSON field', async (_, json) => {
+      expect(await messages(JsonDto, { answers: json })).toEqual([NUL_MESSAGE]);
+    });
+
+    it('should reject it in a route parameter', async () => {
+      await expect(
+        createValidationPipe().transform('joao\u0000@example.com', {
+          type: 'param',
+          metatype: String,
+          data: 'email',
+        }),
+      ).rejects.toMatchObject({ response: { message: [NUL_MESSAGE] } });
+    });
+
+    it('should keep the other special characters', async () => {
+      const outros = 'linha 1\n\tlinha 2 — ação 😀 \\u0000';
+
+      const result = await validate(CreateScreeningDto, {
+        ...screening,
+        physical_disability: { outros },
+      });
+
+      expect(result).toHaveProperty('physical_disability', { outros });
+    });
   });
 });
