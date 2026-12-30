@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -9,11 +10,21 @@ import { ANAMNESIS_READERS, PHASES } from 'src/constants';
 import { hasAnyRole } from 'src/auth/roles';
 import { AuthenticatedRequest } from 'src/comments/types/express';
 import { StudentsService } from 'src/students/students.service';
-import { FormType } from '@prisma/client';
+import { FormType, Prisma } from '@prisma/client';
 import {
   FormRevisionsService,
   RevisionAuthor,
 } from 'src/form-revisions/form-revisions.service';
+
+// Só o código do erro é conferido: o @prisma/adapter-pg (Prisma 7) devolve o
+// P2002 sem meta.target, e o create só pode violar a unicidade do e-mail (a
+// chave primária é uma sequência).
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  );
+}
 
 @Injectable()
 export class AnamnesisService {
@@ -28,24 +39,31 @@ export class AnamnesisService {
       email: createAnamnesisDto.email,
     });
 
-    // A anamnese, a versão 1 e a fase do estudante são gravadas juntas: se
-    // uma falhar, nenhuma fica no banco.
-    return this.prisma.$transaction(async (tx) => {
-      const anamnesisCreated = await tx.anamnesis.create({
-        data: createAnamnesisDto,
+    try {
+      // A anamnese, a versão 1 e a fase do estudante são gravadas juntas: se
+      // uma falhar, nenhuma fica no banco.
+      return await this.prisma.$transaction(async (tx) => {
+        const anamnesisCreated = await tx.anamnesis.create({
+          data: createAnamnesisDto,
+        });
+        await this.formRevisions.recordCreation(
+          tx,
+          { formType: FormType.ANAMNESIS, idStudent: student.id },
+          anamnesisCreated,
+          author,
+        );
+        await tx.user.update({
+          where: { email: createAnamnesisDto.email },
+          data: { id_current_phase: PHASES.ANAMNESE },
+        });
+        return anamnesisCreated;
       });
-      await this.formRevisions.recordCreation(
-        tx,
-        { formType: FormType.ANAMNESIS, idStudent: student.id },
-        anamnesisCreated,
-        author,
-      );
-      await tx.user.update({
-        where: { email: createAnamnesisDto.email },
-        data: { id_current_phase: PHASES.ANAMNESE },
-      });
-      return anamnesisCreated;
-    });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Este estudante já tem uma anamnese.');
+      }
+      throw error;
+    }
   }
 
   async findAll() {

@@ -3,13 +3,17 @@ import {
   Get,
   Param,
   ParseEnumPipe,
-  ParseIntPipe,
   Query,
   Request,
 } from '@nestjs/common';
+import { ApiParam } from '@nestjs/swagger';
 import { FormType } from '@prisma/client';
 import { AllowLevels } from 'src/auth/decorators/allow-levels.decorator';
 import { AuthenticatedRequest } from 'src/comments/types/express';
+import {
+  ParsePositiveIdPipe,
+  PositiveIdParam,
+} from 'src/common/parse-positive-id.pipe';
 import { LEVELS } from 'src/constants';
 import { FormRevisionsService } from './form-revisions.service';
 
@@ -44,11 +48,12 @@ export class FormRevisionsController {
   }
 
   @AllowLevels(...HISTORY_LEVELS)
+  @ApiParam({ name: 'version', type: Number })
   @Get(':formType/:email/:version')
   findVersion(
     @Param('formType', new ParseEnumPipe(FormType)) formType: FormType,
     @Param('email') email: string,
-    @Param('version', ParseIntPipe) version: number,
+    @PositiveIdParam('version', ParsePositiveIdPipe) version: number,
     @Query('record') record: string | undefined,
     @Request() request: AuthenticatedRequest,
   ) {
