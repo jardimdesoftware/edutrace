@@ -4,6 +4,10 @@ Todas as mudanças relevantes do projeto ficam neste arquivo, geradas a partir
 das releases do GitHub. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.66.2] - 2026-12-30
+
+- fix(back): registra o motivo da recusa de um token de sessão (#1063)
+
 ## [1.66.1] - 2026-12-30
 
 - fix(front): nega a prévia visual fora do desenvolvimento (#1062)
