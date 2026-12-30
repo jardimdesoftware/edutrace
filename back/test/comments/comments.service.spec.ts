@@ -24,7 +24,7 @@ describe('CommentsService', () => {
   let mailService: MailService;
   let transactionClient: {
     commentEdits: { create: jest.Mock };
-    comments: { update: jest.Mock };
+    comments: { findUnique: jest.Mock; update: jest.Mock };
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
   };
@@ -47,7 +47,10 @@ describe('CommentsService', () => {
   beforeEach(async () => {
     transactionClient = {
       commentEdits: { create: jest.fn() },
-      comments: { update: jest.fn() },
+      comments: {
+        findUnique: jest.fn((args) => prisma.comments.findUnique(args)),
+        update: jest.fn(),
+      },
       $queryRaw: jest.fn(),
       $executeRaw: jest.fn().mockResolvedValue(0),
     };
@@ -457,6 +460,32 @@ describe('CommentsService', () => {
         ...updatedComment,
         author_roles: [LEVELS.PROFISSIONAL_SAUDE],
       });
+    });
+
+    it('should record the text found after locking the comment, not the one read before', async () => {
+      jest
+        .spyOn(prisma.comments, 'findUnique')
+        .mockResolvedValue(mockComment as any);
+      transactionClient.comments.findUnique.mockResolvedValue({
+        ...mockComment,
+        comment: 'Texto de outra aba',
+      });
+      transactionClient.comments.update.mockResolvedValue(mockComment);
+
+      await service.update(
+        1,
+        { comment: 'Texto corrigido' } as any,
+        authorRequest,
+      );
+
+      expect(transactionClient.commentEdits.create).toHaveBeenCalledWith({
+        data: { id_comment: 1, comment: 'Texto de outra aba' },
+      });
+      expect(
+        transactionClient.$queryRaw.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        transactionClient.comments.findUnique.mock.invocationCallOrder[0],
+      );
     });
 
     it('should load the comment with its edit history', async () => {
