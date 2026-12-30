@@ -5,15 +5,18 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseIntPipe,
   Patch,
   Post,
   Query,
   Request,
 } from '@nestjs/common';
+import { ApiParam } from '@nestjs/swagger';
 import { AllowLevels } from 'src/auth/decorators/allow-levels.decorator';
 import { AuthenticatedRequest } from 'src/comments/types/express';
+import {
+  ParsePositiveIdPipe,
+  PositiveIdParam,
+} from 'src/common/parse-positive-id.pipe';
 import { LEVELS } from 'src/constants';
 import { AeeAppointmentsService } from './aee-appointments.service';
 import {
@@ -54,9 +57,10 @@ export class AeeAppointmentsController {
   }
 
   @AllowLevels(LEVELS.PROFESSOR_AEE)
+  @ApiParam({ name: 'id', type: Number })
   @Patch(':id')
   update(
-    @Param('id', ParseIntPipe) id: number,
+    @PositiveIdParam('id', ParsePositiveIdPipe) id: number,
     @Body() dto: UpdateAppointmentDto,
     @Request() request: AuthenticatedRequest,
   ) {
@@ -65,9 +69,10 @@ export class AeeAppointmentsController {
 
   @AllowLevels(LEVELS.PROFESSOR_AEE)
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiParam({ name: 'id', type: Number })
   @Delete(':id')
   async remove(
-    @Param('id', ParseIntPipe) id: number,
+    @PositiveIdParam('id', ParsePositiveIdPipe) id: number,
     @Request() request: AuthenticatedRequest,
   ) {
     await this.service.remove(request.user.sub, id);
