@@ -120,11 +120,11 @@ describe('anotações, rotas de /comments', () => {
             { id: SUB, roles: [LEVELS.PROFISSIONAL_SAUDE] },
           ]),
       },
-      $queryRaw: jest.fn().mockImplementation((sql: { text: string }) => {
-        if (sql.text.includes('count(*)')) {
+      $queryRaw: jest.fn().mockImplementation((sql: { text?: string }) => {
+        if (sql.text?.includes('count(*)')) {
           return Promise.resolve([{ overall: 2, total: 2 }]);
         }
-        if (sql.text.includes('DISTINCT ON')) {
+        if (sql.text?.includes('DISTINCT ON')) {
           return Promise.resolve([{ id: SUB, name: 'Quem pede' }]);
         }
         return Promise.resolve([{ id: 2 }, { id: 1 }]);

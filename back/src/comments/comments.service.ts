@@ -124,46 +124,41 @@ export class CommentsService {
     updateCommentDto: UpdateCommentDto,
     request: AuthenticatedRequest,
   ) {
-    const existingComment = await this.prisma.comments.findUnique({
-      where: { id: idComment },
-      include: editsInclude,
-    });
-
-    if (!existingComment || existingComment.deleted_at) {
-      throw new NotFoundException('Anotação não encontrada');
-    }
-
-    if (existingComment.id_author !== request.user.sub) {
-      throw new ForbiddenException(
-        'Você só pode editar as anotações que você mesmo criou',
-      );
-    }
-
     const { comment, notify_by_email } = updateCommentDto;
+    const authorId = request.user.sub;
 
-    const maxLength = COMMENT_MAX_LENGTH[existingComment.type];
-
-    if (comment.length > maxLength) {
-      throw new BadRequestException([commentTooLongMessage(maxLength)]);
-    }
-
-    if (
-      comment !== existingComment.comment &&
-      existingComment.edits.length >= COMMENT_EDIT_LIMIT
-    ) {
-      throw new ForbiddenException(
-        `Esta anotação atingiu o limite de ${COMMENT_EDIT_LIMIT} edições`,
-      );
-    }
+    const existingComment = await this.findEditable(
+      this.prisma,
+      idComment,
+      comment,
+      authorId,
+    );
 
     const commentUpdated =
       comment === existingComment.comment
         ? existingComment
         : await this.prisma.$transaction(async (tx) => {
+            // Duas edições simultâneas se enfileiram na trava da linha. A
+            // segunda relê o texto e as edições que a primeira confirmou: sem
+            // isso, as duas guardariam no histórico o mesmo texto, o da
+            // primeira se perderia e o limite de edições seria ultrapassado.
+            await tx.$queryRaw`SELECT "id" FROM "Comments" WHERE "id" = ${idComment} FOR UPDATE`;
+
+            const current = await this.findEditable(
+              tx,
+              idComment,
+              comment,
+              authorId,
+            );
+
+            if (comment === current.comment) {
+              return current;
+            }
+
             await tx.commentEdits.create({
               data: {
                 id_comment: idComment,
-                comment: existingComment.comment,
+                comment: current.comment,
               },
             });
 
@@ -179,6 +174,43 @@ export class CommentsService {
     }
 
     return { ...commentUpdated, author_roles: request.user.roles };
+  }
+
+  // A anotação com as edições, já conferida para receber o texto novo.
+  private async findEditable(
+    client: Prisma.TransactionClient,
+    idComment: number,
+    newText: string,
+    authorId: number,
+  ) {
+    const found = await client.comments.findUnique({
+      where: { id: idComment },
+      include: editsInclude,
+    });
+
+    if (!found || found.deleted_at) {
+      throw new NotFoundException('Anotação não encontrada');
+    }
+
+    if (found.id_author !== authorId) {
+      throw new ForbiddenException(
+        'Você só pode editar as anotações que você mesmo criou',
+      );
+    }
+
+    const maxLength = COMMENT_MAX_LENGTH[found.type];
+
+    if (newText.length > maxLength) {
+      throw new BadRequestException([commentTooLongMessage(maxLength)]);
+    }
+
+    if (newText !== found.comment && found.edits.length >= COMMENT_EDIT_LIMIT) {
+      throw new ForbiddenException(
+        `Esta anotação atingiu o limite de ${COMMENT_EDIT_LIMIT} edições`,
+      );
+    }
+
+    return found;
   }
 
   async findAllByIdUser(
