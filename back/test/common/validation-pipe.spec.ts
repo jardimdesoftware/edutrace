@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { IsObject } from 'class-validator';
 import { AuthDto } from 'src/auth/dto/auth.dto';
 import { createValidationPipe } from 'src/common/validation-pipe';
 import { CreateScreeningDto } from 'src/screenings/dto/create-screening.dto';
@@ -18,6 +19,13 @@ const screening = {
   hearing_impairment: { necessita_de_interprete_oralizador: false, outros: '' },
   global_disorder: { necessita_de_ledor: false, outros: '' },
 };
+
+// Campo JSON sem regra própria sobre o conteúdo: as seções da triagem e da
+// anamnese recusam o caractere nulo antes, com a mensagem do campo.
+class JsonDto {
+  @IsObject()
+  answers: object;
+}
 
 function validate(metatype: new () => object, value: object) {
   return createValidationPipe().transform(value, { type: 'body', metatype });
@@ -124,12 +132,7 @@ describe('createValidationPipe', () => {
       ['value', { outros: ['texto', { nota: 'a\u0000b' }] }],
       ['key', { ['a\u0000b']: true }],
     ])('should reject it in a %s inside a JSON field', async (_, json) => {
-      expect(
-        await messages(CreateScreeningDto, {
-          ...screening,
-          physical_disability: json,
-        }),
-      ).toEqual([NUL_MESSAGE]);
+      expect(await messages(JsonDto, { answers: json })).toEqual([NUL_MESSAGE]);
     });
 
     it('should reject it in a route parameter', async () => {
