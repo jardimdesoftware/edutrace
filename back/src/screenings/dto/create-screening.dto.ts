@@ -7,6 +7,8 @@ import {
   IsString,
   IsObject,
 } from 'class-validator';
+import { MaxUtf16Length } from 'src/common/dto-fields';
+import { FORM_ANSWER_MAX_LENGTH, FormAnswers } from 'src/common/form-answers';
 
 export class CreateScreeningDto {
   @ApiProperty({
@@ -14,6 +16,7 @@ export class CreateScreeningDto {
     example: 'João Silva',
   })
   @IsNotEmpty({ message: 'O campo full_name não deve estar vazio.' })
+  @MaxUtf16Length(FORM_ANSWER_MAX_LENGTH)
   @IsString({ message: 'O campo full_name deve ser uma string.' })
   full_name: string;
 
@@ -31,6 +34,7 @@ export class CreateScreeningDto {
     required: false,
   })
   @IsOptional()
+  @MaxUtf16Length(FORM_ANSWER_MAX_LENGTH)
   @IsString({ message: 'O campo report deve ser uma string.' })
   report: string;
 
@@ -49,6 +53,7 @@ export class CreateScreeningDto {
     },
   })
   @IsNotEmpty({ message: 'O campo specific_need não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo specific_need deve ser um objeto JSON.' })
   specific_need: object;
 
@@ -69,6 +74,7 @@ export class CreateScreeningDto {
     },
   })
   @IsNotEmpty({ message: 'O campo physical_disability não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo physical_disability deve ser um objeto JSON.' })
   physical_disability: object;
 
@@ -82,6 +88,7 @@ export class CreateScreeningDto {
     },
   })
   @IsNotEmpty({ message: 'O campo visual_impairment não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo visual_impairment deve ser um objeto JSON.' })
   visual_impairment: object;
 
@@ -94,6 +101,7 @@ export class CreateScreeningDto {
     },
   })
   @IsNotEmpty({ message: 'O campo hearing_impairment não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo hearing_impairment deve ser um objeto JSON.' })
   hearing_impairment: object;
 
@@ -106,6 +114,7 @@ export class CreateScreeningDto {
     },
   })
   @IsNotEmpty({ message: 'O campo global_disorder não deve estar vazio.' })
+  @FormAnswers()
   @IsObject({ message: 'O campo global_disorder deve ser um objeto JSON.' })
   global_disorder: object;
 
@@ -115,6 +124,7 @@ export class CreateScreeningDto {
     required: false,
   })
   @IsOptional()
+  @MaxUtf16Length(FORM_ANSWER_MAX_LENGTH)
   @IsString({ message: 'O campo other_disabilities deve ser uma string.' })
   other_disabilities: string;
 }

@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { StudentsService } from 'src/students/students.service';
 import { AuthenticatedRequest } from 'src/comments/types/express';
 import { CreateScreeningDto } from 'src/screenings/dto/create-screening.dto';
@@ -12,6 +13,13 @@ import {
 import { LEVELS } from 'src/constants';
 import { FormRevisionsService } from 'src/form-revisions/form-revisions.service';
 const AUTHOR = { id: 7, name: 'Autor' };
+
+// Formato do P2002 com o @prisma/adapter-pg (Prisma 7): sem meta.target.
+const uniqueViolation = () =>
+  new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+    code: 'P2002',
+    clientVersion: '7.10.0',
+  });
 
 describe('ScreeningsService', () => {
   let service: ScreeningsService;
@@ -81,6 +89,34 @@ describe('ScreeningsService', () => {
   });
 
   describe('create', () => {
+    it('should answer 409 when the student already has a screening', async () => {
+      jest
+        .spyOn(prisma.screening, 'create')
+        .mockRejectedValue(uniqueViolation());
+
+      await expect(
+        service.create(
+          { email: 'joao@example.com' } as CreateScreeningDto,
+          AUTHOR,
+        ),
+      ).rejects.toThrow(
+        new ConflictException('Este estudante já tem uma triagem.'),
+      );
+      expect(formRevisions.recordCreation).not.toHaveBeenCalled();
+    });
+
+    it('should not turn another database error into a 409', async () => {
+      const failure = new Error('connection lost');
+      jest.spyOn(prisma.screening, 'create').mockRejectedValue(failure);
+
+      await expect(
+        service.create(
+          { email: 'joao@example.com' } as CreateScreeningDto,
+          AUTHOR,
+        ),
+      ).rejects.toBe(failure);
+    });
+
     it('should create a screening', async () => {
       const createScreeningDto = {
         full_name: 'João Silva',

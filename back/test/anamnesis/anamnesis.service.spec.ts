@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { StudentsService } from 'src/students/students.service';
 import { AuthenticatedRequest } from 'src/comments/types/express';
 import { CreateAnamnesisDto } from 'src/anamnesis/dto/create-anamnesis.dto';
@@ -6,6 +7,13 @@ import { PrismaService } from 'src/database/prisma.service';
 import { LEVELS, PHASES } from 'src/constants';
 import { FormRevisionsService } from 'src/form-revisions/form-revisions.service';
 const AUTHOR = { id: 7, name: 'Autor' };
+
+// Formato do P2002 com o @prisma/adapter-pg (Prisma 7): sem meta.target.
+const uniqueViolation = () =>
+  new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+    code: 'P2002',
+    clientVersion: '7.10.0',
+  });
 import { AnamnesisService } from 'src/anamnesis/anamnesis.service';
 import {
   ConflictException,
@@ -87,6 +95,34 @@ describe('AnamnesisService', () => {
   });
 
   describe('create', () => {
+    it('should answer 409 when the student already has an anamnesis', async () => {
+      jest
+        .spyOn(prisma.anamnesis, 'create')
+        .mockRejectedValue(uniqueViolation());
+
+      await expect(
+        service.create(
+          { email: 'joao@example.com' } as CreateAnamnesisDto,
+          AUTHOR,
+        ),
+      ).rejects.toThrow(
+        new ConflictException('Este estudante já tem uma anamnese.'),
+      );
+      expect(formRevisions.recordCreation).not.toHaveBeenCalled();
+    });
+
+    it('should not turn another database error into a 409', async () => {
+      const failure = new Error('connection lost');
+      jest.spyOn(prisma.anamnesis, 'create').mockRejectedValue(failure);
+
+      await expect(
+        service.create(
+          { email: 'joao@example.com' } as CreateAnamnesisDto,
+          AUTHOR,
+        ),
+      ).rejects.toBe(failure);
+    });
+
     it('should create an anamnesis and update user phase', async () => {
       const createAnamnesisDto = {
         email: 'joao@example.com',
