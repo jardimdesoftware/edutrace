@@ -23,6 +23,7 @@ import {
   podeEncerrarAtendimento,
   textoDaContagem,
 } from "@/utils/atendimento";
+import { buscarPessoas } from "@/utils/buscaDePessoas";
 import { errorAlertOptions } from "@/utils/errorAlert";
 import {
   FiltroPapel,
@@ -125,7 +126,7 @@ export default function TabelaEstudantes() {
 
   // O administrador gerencia contas, então filtra pelos papéis do sistema; o
   // filtro de atendimento é dos profissionais.
-  const buscados = students?.filter(e => e.full_name.toLowerCase().includes(busca.toLowerCase()));
+  const buscados = students && buscarPessoas(students, busca);
   const filtrados = buscados && (
     isAdmin
       ? filtrarPorPapel(buscados, filtroPapel)
@@ -458,7 +459,7 @@ export default function TabelaEstudantes() {
           )}
             <label className="flex h-11 w-full items-center gap-3 rounded-lg border border-[#a9c5e8] bg-white px-3 transition focus-within:border-[#006ee8] focus-within:ring-4 focus-within:ring-[#dcecff] sm:w-72">
               <Search className="h-5 w-5 shrink-0 text-[#315a91]" aria-hidden="true" />
-              <span className="sr-only">Buscar pessoa por nome, CPF ou e-mail</span>
+              <span className="sr-only">Buscar pessoa por nome ou e-mail</span>
               <input
                 type="search"
                 placeholder="Por quem você busca?"
